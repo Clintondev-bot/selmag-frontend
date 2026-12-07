@@ -1,0 +1,73 @@
+# Pipeline de la CAPA DE PRESENTACIÓN (Angular + Nginx) de SELMAG
+#
+# Se ejecuta en el agente autohospedado de vm-selmag (pool "selmag-vm").
+#
+#   Etapa 1  Build: compila Angular en modo producción dentro de Docker
+#            (si el código TypeScript tiene errores, el pipeline falla aquí)
+#            y genera la imagen selmag-frontend con Nginx.
+#   Etapa 2  Deploy: reemplaza el contenedor selmag-web y comprueba que la
+#            página y el proxy /api/ hacia el backend responden.
+
+trigger:
+  branches:
+    include: [main]
+
+pr:
+  branches:
+    include: [main]
+
+pool:
+  name: selmag-vm
+
+variables:
+  imagen: selmag-frontend
+
+stages:
+  - stage: Build
+    displayName: Compilar Angular y construir imagen
+    jobs:
+      - job: imagen
+        steps:
+          - checkout: self
+          - script: |
+              set -e
+              docker build -t $(imagen):$(Build.BuildId) -t $(imagen):latest .
+              docker image ls $(imagen)
+            displayName: docker build $(imagen) (incluye ng build)
+
+          - script: |
+              set -e
+              # Prueba de humo: la imagen arranca y sirve index.html
+              docker run -d --name web-prueba-$(Build.BuildId) \
+                --add-host backend:127.0.0.1 -p 127.0.0.1:8099:80 $(imagen):$(Build.BuildId)
+              sleep 3
+              curl -fs http://127.0.0.1:8099/ | grep -qi "<app-root" && echo "index.html OK"
+              # Ruta de Angular inexistente debe devolver index.html (SPA)
+              curl -fs http://127.0.0.1:8099/catalogo/cualquier-ruta | grep -qi "<app-root" && echo "fallback SPA OK"
+            displayName: Prueba de humo de la imagen
+
+          - script: docker rm -f web-prueba-$(Build.BuildId) || true
+            displayName: Limpiar contenedor de prueba
+            condition: always()
+
+  - stage: Deploy
+    displayName: Desplegar en vm-selmag
+    dependsOn: Build
+    condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'))
+    jobs:
+      - deployment: produccion
+        displayName: Publicar selmag-web
+        environment: produccion
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - script: |
+                    set -e
+                    cd /opt/selmag
+                    FRONTEND_TAG=$(Build.BuildId) docker compose up -d --no-deps frontend
+                    sed -i '/^FRONTEND_TAG=/d' .env && echo "FRONTEND_TAG=$(Build.BuildId)" >> .env
+                    sleep 3
+                    curl -fs http://localhost/ | grep -qi "<app-root" && echo "Página OK"
+                    curl -fs http://localhost/api/health && echo && echo "Proxy /api/ OK"
+                  displayName: Actualizar contenedor y probar la web
