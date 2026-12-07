@@ -1,54 +1,41 @@
 import { Component, OnInit, inject } from '@angular/core';
-import { DecimalPipe } from '@angular/common';
-import { Categoria, Health, Producto, ProductoService } from './producto.service';
+import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { ApiService } from './servicios/api.service';
+import { CarritoService } from './servicios/carrito.service';
+import { SesionService } from './servicios/sesion.service';
+import { Health } from './servicios/modelos';
 
+// Estructura común de todas las páginas: barra superior, cabecera con
+// buscador, carrito y cuenta, el contenido de la página y el pie.
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [DecimalPipe],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive],
   templateUrl: './app.component.html',
-  styleUrl: './app.component.css'
+  styleUrl: './app.component.css',
 })
 export class AppComponent implements OnInit {
-  private api = inject(ProductoService);
+  private api = inject(ApiService);
+  private router = inject(Router);
+  readonly carrito = inject(CarritoService);
+  readonly sesion = inject(SesionService);
 
-  productos: Producto[] = [];
-  categorias: Categoria[] = [];
   health: Health | null = null;
-  busqueda = '';
-  categoriaActiva = '';
-  cargando = true;
-  error = '';
 
   ngOnInit(): void {
     this.api.health().subscribe({
-      next: h => (this.health = h),
-      error: () => (this.health = { api: 'error', db: 'error' })
-    });
-    this.api.categorias().subscribe({ next: c => (this.categorias = c) });
-    this.cargar();
-  }
-
-  cargar(): void {
-    this.cargando = true;
-    this.error = '';
-    this.api.productos(this.busqueda, this.categoriaActiva).subscribe({
-      next: p => { this.productos = p; this.cargando = false; },
-      error: () => { this.error = 'No se pudo conectar con la API.'; this.cargando = false; }
+      next: (h) => (this.health = h),
+      error: () => (this.health = { api: 'error', db: 'error' }),
     });
   }
 
   buscar(texto: string): void {
-    this.busqueda = texto.trim();
-    this.cargar();
+    const q = texto.trim();
+    this.router.navigate(['/'], { queryParams: q ? { q } : {} });
   }
 
-  filtrar(slug: string): void {
-    this.categoriaActiva = this.categoriaActiva === slug ? '' : slug;
-    this.cargar();
-  }
-
-  descuento(p: Producto): number {
-    return p.precio_anterior ? Math.round((1 - p.precio / p.precio_anterior) * 100) : 0;
+  salir(): void {
+    this.sesion.cerrar();
+    this.router.navigate(['/']);
   }
 }

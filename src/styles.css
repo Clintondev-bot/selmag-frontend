@@ -1,2 +1,66 @@
+/* Estilos compartidos por todas las páginas de SELMAG */
 * { box-sizing: border-box; }
-body { margin: 0; font-family: "Segoe UI", Roboto, Arial, sans-serif; background: #f6f8fb; }
+body { margin: 0; font-family: "Segoe UI", Roboto, Arial, sans-serif; background: #f6f8fb; color: #1d2b44; }
+a { color: #1a5fb4; }
+
+h1 { color: #12294d; font-size: 24px; margin: 8px 0 16px; }
+h2 { color: #12294d; font-size: 20px; margin: 24px 0 12px; }
+.muted { color: #6b7a90; }
+.error { color: #c0392b; font-weight: 600; }
+.exito { background: #e7f6ee; border: 1px solid #1f8a4c55; color: #17663a; padding: 12px 16px; border-radius: 8px; }
+.aviso { background: #fff7e0; border: 1px solid #f5b80088; padding: 12px 16px; border-radius: 8px; }
+
+/* Botones */
+.btn { display: inline-block; background: #f5b800; color: #12294d; border: 0; padding: 10px 18px; border-radius: 6px; font-weight: 600; cursor: pointer; text-decoration: none; font-size: 14px; }
+.btn:disabled { opacity: .55; cursor: not-allowed; }
+.btn.secundario { background: #fff; border: 1px solid #c9d3e1; }
+.btn.oscuro { background: #12294d; color: #fff; }
+.btn.chico { padding: 6px 10px; font-size: 12px; }
+.btn.peligro { background: #fff; color: #c0392b; border: 1px solid #e9b4ae; }
+
+/* Tarjetas y paneles */
+.panel { background: #fff; border: 1px solid #e2e7ef; border-radius: 10px; padding: 20px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; }
+.card { background: #fff; border: 1px solid #e2e7ef; border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: 6px; position: relative; }
+.badges { position: absolute; top: 12px; left: 12px; display: flex; gap: 6px; }
+.badge { font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 4px; }
+.badge.dark { background: #12294d; color: #fff; }
+.badge.yellow { background: #f5b800; color: #12294d; }
+.thumb { height: 120px; background: #f1f4f9; border-radius: 8px; display: grid; place-items: center; font-size: 40px; color: #12294d; text-decoration: none; }
+.meta { color: #6b7a90; font-size: 11px; text-transform: uppercase; }
+.card h3 { font-size: 14px; margin: 0; min-height: 38px; }
+.card h3 a { color: #12294d; text-decoration: none; }
+.stock { color: #1f8a4c; font-size: 12px; }
+.stock.pedido { color: #b7791f; }
+.stock.agotado { color: #c0392b; }
+.price { font-size: 20px; font-weight: 700; color: #12294d; }
+.price s { font-size: 13px; color: #8a96a8; font-weight: 400; margin-left: 6px; }
+.price small { font-size: 11px; color: #6b7a90; font-weight: 400; margin-left: 6px; }
+
+/* Formularios */
+.campo { display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; font-size: 13px; color: #3b4a66; }
+.campo input, .campo select { padding: 10px 12px; border: 1px solid #c9d3e1; border-radius: 6px; font-size: 14px; background: #fff; }
+.opciones { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+.opcion { border: 1px solid #c9d3e1; border-radius: 8px; padding: 10px 14px; cursor: pointer; background: #fff; font-size: 13px; }
+.opcion.elegida { border-color: #f5b800; box-shadow: 0 0 0 2px #f5b80055; }
+.opcion input { margin-right: 6px; }
+
+/* Tablas */
+.tabla { width: 100%; border-collapse: collapse; background: #fff; font-size: 13px; }
+.tabla th { text-align: left; background: #12294d; color: #fff; padding: 9px 10px; font-weight: 600; }
+.tabla td { padding: 9px 10px; border-bottom: 1px solid #e2e7ef; vertical-align: middle; }
+.tabla .num { text-align: right; white-space: nowrap; }
+.tabla input { width: 90px; padding: 6px 8px; border: 1px solid #c9d3e1; border-radius: 6px; }
+
+/* Estado de pedidos */
+.estado { font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 10px; white-space: nowrap; }
+.estado.PENDIENTE { background: #fff3cd; color: #8a6100; }
+.estado.PREPARANDO { background: #e3edfb; color: #1a5fb4; }
+.estado.ENVIADO { background: #ede7fb; color: #5b3cc4; }
+.estado.ENTREGADO { background: #e7f6ee; color: #17663a; }
+.estado.CANCELADO { background: #fbe9e7; color: #b23a2b; }
+
+.dos-columnas { display: grid; grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr); gap: 20px; align-items: start; }
+.resumen-linea { display: flex; justify-content: space-between; margin: 6px 0; font-size: 14px; }
+.resumen-linea.total { font-size: 18px; font-weight: 700; color: #12294d; border-top: 1px solid #e2e7ef; padding-top: 10px; }
+@media (max-width: 800px) { .dos-columnas { grid-template-columns: 1fr; } }
