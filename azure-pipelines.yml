@@ -5,8 +5,8 @@
 #   Etapa 1  Build: compila Angular en modo producción dentro de Docker
 #            (si el código TypeScript tiene errores, el pipeline falla aquí)
 #            y genera la imagen selmag-frontend con Nginx.
-#   Etapa 2  Deploy: reemplaza el contenedor selmag-web y comprueba que la
-#            página y el proxy /api/ hacia el backend responden.
+#   Etapa 2  Deploy: actualiza el Deployment "frontend" de Kubernetes (2 réplicas,
+#            rolling update sin cortes) y comprueba la página y el proxy /api/.
 
 trigger:
   branches:
@@ -41,9 +41,11 @@ stages:
               docker run -d --name web-prueba-$(Build.BuildId) \
                 --add-host backend:127.0.0.1 -p 127.0.0.1:8099:80 $(imagen):$(Build.BuildId)
               sleep 3
-              curl -fs http://127.0.0.1:8099/ | grep -qi "<app-root" && echo "index.html OK"
+              curl -fs http://127.0.0.1:8099/ | grep -qi "<app-root" || { echo "ERROR: no carga index.html"; exit 1; }
+              echo "index.html OK"
               # Ruta de Angular inexistente debe devolver index.html (SPA)
-              curl -fs http://127.0.0.1:8099/catalogo/cualquier-ruta | grep -qi "<app-root" && echo "fallback SPA OK"
+              curl -fs http://127.0.0.1:8099/catalogo/cualquier-ruta | grep -qi "<app-root" || { echo "ERROR: falla el fallback SPA"; exit 1; }
+              echo "fallback SPA OK"
             displayName: Prueba de humo de la imagen
 
           - script: docker rm -f web-prueba-$(Build.BuildId) || true
@@ -56,7 +58,7 @@ stages:
     condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'))
     jobs:
       - deployment: produccion
-        displayName: Publicar selmag-web
+        displayName: Publicar la web en Kubernetes
         environment: produccion
         strategy:
           runOnce:
@@ -64,10 +66,15 @@ stages:
               steps:
                 - script: |
                     set -e
+                    export KUBECONFIG=/etc/rancher/k3s/k3s.yaml
                     cd /opt/selmag
-                    FRONTEND_TAG=$(Build.BuildId) docker compose up -d --no-deps frontend
+                    # Rolling update de las 2 réplicas de Nginx + Angular
+                    sed "s/__TAG__/$(Build.BuildId)/g" k8s/30-frontend.yaml | kubectl apply -f -
+                    kubectl -n selmag rollout status deployment/frontend --timeout=300s
                     sed -i '/^FRONTEND_TAG=/d' .env && echo "FRONTEND_TAG=$(Build.BuildId)" >> .env
-                    sleep 3
-                    curl -fs http://localhost/ | grep -qi "<app-root" && echo "Página OK"
-                    curl -fs http://localhost/api/health && echo && echo "Proxy /api/ OK"
-                  displayName: Actualizar contenedor y probar la web
+                    kubectl -n selmag get pods -l app=frontend -o wide
+                    curl -fs http://localhost/ | grep -qi "<app-root" || { echo "ERROR: la tienda no carga"; exit 1; }
+                    echo "Página OK"
+                    curl -fs http://localhost/api/health || { echo "ERROR: el proxy /api/ no llega a la API"; exit 1; }
+                    echo; echo "Proxy /api/ OK"
+                  displayName: Rolling update en Kubernetes y probar la web
