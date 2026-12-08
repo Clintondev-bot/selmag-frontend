@@ -75,6 +75,11 @@ stages:
                     kubectl -n selmag get pods -l app=frontend -o wide
                     curl -fs http://localhost/ | grep -qi "<app-root" || { echo "ERROR: la tienda no carga"; exit 1; }
                     echo "Página OK"
-                    curl -fs http://localhost/api/health || { echo "ERROR: el proxy /api/ no llega a la API"; exit 1; }
-                    echo; echo "Proxy /api/ OK"
+                    # Reintenta: mientras el pod viejo termina, la primera petición puede fallar
+                    for i in $(seq 1 15); do
+                      if curl -fs http://localhost/api/health; then echo; echo "Proxy /api/ OK"; exit 0; fi
+                      sleep 2
+                    done
+                    echo "ERROR: el proxy /api/ no llega a la API"
+                    kubectl -n selmag logs deployment/frontend --tail=30; exit 1
                   displayName: Rolling update en Kubernetes y probar la web
